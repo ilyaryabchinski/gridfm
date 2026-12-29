@@ -3,10 +3,13 @@ package preview
 import (
 	"os"
 	"path/filepath"
+	"runtime"
 	"strings"
 	"testing"
 	"time"
 	"unicode/utf8"
+
+	"gridfm/internal/testenv"
 )
 
 func TestInspectFile(t *testing.T) {
@@ -33,10 +36,12 @@ func TestInspectFile(t *testing.T) {
 	if info.Size != int64(len(content)) {
 		t.Errorf("size = %d, want %d", info.Size, len(content))
 	}
-	if !strings.HasPrefix(info.Mode, "-rw-r----") {
+	// Windows reports neither mode bits nor an owner here.
+	unix := runtime.GOOS != "windows"
+	if unix && !strings.HasPrefix(info.Mode, "-rw-r----") {
 		t.Errorf("mode = %q, want rw-r---- prefix", info.Mode)
 	}
-	if info.Owner == "" || info.Group == "" {
+	if unix && (info.Owner == "" || info.Group == "") {
 		t.Errorf("owner = %q, group = %q, want resolution", info.Owner, info.Group)
 	}
 	if !info.ModTime.Equal(wantTime) {
@@ -95,13 +100,9 @@ func TestInspectSymlinkAndBrokenLink(t *testing.T) {
 		t.Fatal(err)
 	}
 	link := filepath.Join(dir, "link")
-	if err := os.Symlink(target, link); err != nil {
-		t.Fatal(err)
-	}
+	testenv.Symlink(t, target, link)
 	broken := filepath.Join(dir, "broken")
-	if err := os.Symlink(filepath.Join(dir, "ghost"), broken); err != nil {
-		t.Fatal(err)
-	}
+	testenv.Symlink(t, filepath.Join(dir, "ghost"), broken)
 
 	info, err := Inspect(link)
 	if err != nil {

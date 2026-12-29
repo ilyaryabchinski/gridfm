@@ -7,6 +7,8 @@ import (
 	"time"
 
 	"github.com/fsnotify/fsnotify"
+
+	"gridfm/internal/testenv"
 )
 
 // expectEvent reads one event within the deadline and fails otherwise.
@@ -105,9 +107,7 @@ func TestWatchSwitchOnAliasKeepsEvents(t *testing.T) {
 
 	realDir := t.TempDir()
 	alias := filepath.Join(t.TempDir(), "alias")
-	if err := os.Symlink(realDir, alias); err != nil {
-		t.Fatal(err)
-	}
+	testenv.Symlink(t, realDir, alias)
 
 	w, err := New()
 	if err != nil {
@@ -156,12 +156,8 @@ func TestWatchSurvivesMultipleAliases(t *testing.T) {
 	realDir := t.TempDir()
 	alias1 := filepath.Join(t.TempDir(), "alias1")
 	alias2 := filepath.Join(t.TempDir(), "alias2")
-	if err := os.Symlink(realDir, alias1); err != nil {
-		t.Fatal(err)
-	}
-	if err := os.Symlink(realDir, alias2); err != nil {
-		t.Fatal(err)
-	}
+	testenv.Symlink(t, realDir, alias1)
+	testenv.Symlink(t, realDir, alias2)
 	other := t.TempDir()
 
 	w, err := New()

@@ -3,10 +3,12 @@ package operations_test
 import (
 	"os"
 	"path/filepath"
+	"runtime"
 	"testing"
 	"time"
 
 	"gridfm/internal/operations"
+	"gridfm/internal/testenv"
 )
 
 // syncMgr drains the event stream until the job with opID finishes and
@@ -139,7 +141,7 @@ func TestCopyPreservesModeAndModTime(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if info.Mode().Perm() != 0o750 {
+	if runtime.GOOS != "windows" && info.Mode().Perm() != 0o750 {
 		t.Errorf("mode = %v, want 750", info.Mode().Perm())
 	}
 	if !info.ModTime().Equal(wantTime) {
@@ -155,10 +157,7 @@ func TestCopySymlinkAsSymlink(t *testing.T) {
 	target := filepath.Join(srcDir, "target.txt")
 	mustWrite(t, target, "linked")
 	link := filepath.Join(srcDir, "link")
-	err100 := os.Symlink(target, link)
-	if err100 != nil {
-		t.Fatal(err100)
-	}
+	testenv.Symlink(t, target, link)
 
 	mgr := operations.NewManager()
 	enqueueErr := mgr.Enqueue(operations.Operation{
@@ -263,10 +262,7 @@ func TestCopyReplaceUnlinksDestinationSymlink(t *testing.T) {
 	innocent := filepath.Join(dstDir, "innocent.txt")
 	mustWrite(t, innocent, "keep me")
 	dst := filepath.Join(dstDir, "a.txt")
-	symlinkErr := os.Symlink(innocent, dst)
-	if symlinkErr != nil {
-		t.Fatal(symlinkErr)
-	}
+	testenv.Symlink(t, innocent, dst)
 
 	mgr := operations.NewManager()
 	enqueueErr := mgr.Enqueue(operations.Operation{
@@ -605,14 +601,7 @@ func TestMoveCrossFilesystemKeepsSourceWhenCopyFails(t *testing.T) {
 	// EXDEV on rename, then a failing copy: the source must survive.
 	restore := operations.SwapRenameWithEXDEVForTest()
 	defer restore()
-	failDir := filepath.Join(dstDir, "sub")
-	err100 := os.Mkdir(failDir, 0o000)
-	if err100 != nil {
-		t.Fatal(err100)
-	}
-	t.Cleanup(func() {
-		_ = os.Chmod(failDir, 0o755)
-	})
+	failDir := filepath.Join(dstDir, "missing")
 
 	mgr := operations.NewManager()
 	enqueueErr := mgr.Enqueue(operations.Operation{

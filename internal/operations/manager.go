@@ -3,6 +3,7 @@ package operations
 import (
 	"context"
 	"fmt"
+	"path/filepath"
 	"sync/atomic"
 	"time"
 )
@@ -159,9 +160,27 @@ func validateOperation(op Operation) error {
 		// every operation at or beneath the launch location.
 		return ValidateDestinations(op.Items)
 	case OpRename:
+		if err := validateNames(op.Items); err != nil {
+			return err
+		}
+
 		return validateRenameDestinations(op.Items)
-	case OpCreateFile, OpCreateDir, OpTrash, OpDelete:
+	case OpCreateFile, OpCreateDir:
+		return validateNames(op.Items)
+	case OpTrash, OpDelete:
 		// Single-sided operations have no destination to validate.
+	}
+
+	return nil
+}
+
+// validateNames checks the names the user is about to introduce. Copies
+// and moves keep names that already exist on disk and are not checked.
+func validateNames(items []Item) error {
+	for _, item := range items {
+		if err := validateName(filepath.Base(item.Target)); err != nil {
+			return err
+		}
 	}
 
 	return nil

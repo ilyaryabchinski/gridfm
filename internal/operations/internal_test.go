@@ -7,7 +7,6 @@ import (
 	"os"
 	"path/filepath"
 	"sync"
-	"syscall"
 	"testing"
 )
 
@@ -69,12 +68,12 @@ func TestValidateOperationScopesDescendantCheck(t *testing.T) {
 	}
 }
 
-// SwapRenameWithEXDEVForTest forces renames to fail with the EXDEV errno
+// SwapRenameWithEXDEVForTest forces renames to fail with the errno
 // rename returns across filesystems, wrapped exactly like os.Rename wraps
 // it. Returns a restore function.
 func SwapRenameWithEXDEVForTest() func() {
 	return SwapRenameForTest(func(_, _ string) error {
-		return &os.LinkError{Op: "rename", Err: syscall.EXDEV}
+		return &os.LinkError{Op: "rename", Err: errCrossDevice}
 	})
 }
 

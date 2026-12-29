@@ -10,6 +10,7 @@ import (
 	"time"
 
 	"gridfm/internal/operations"
+	"gridfm/internal/testenv"
 )
 
 // TestValidateRejectsSymlinkAliasIntoSource covers the alias bypass: the
@@ -25,9 +26,7 @@ func TestValidateRejectsSymlinkAliasIntoSource(t *testing.T) {
 		t.Fatal(mkdirErr)
 	}
 	alias := filepath.Join(root, "alias")
-	if linkErr := os.Symlink(src, alias); linkErr != nil {
-		t.Fatal(linkErr)
-	}
+	testenv.Symlink(t, src, alias)
 
 	mgr := operations.NewManager()
 	err := mgr.Enqueue(operations.Operation{
@@ -57,21 +56,12 @@ func TestValidateRejectsSymlinkAliasIntoSource(t *testing.T) {
 func TestReplaceFailureKeepsExistingDestination(t *testing.T) {
 	t.Parallel()
 
-	if os.Geteuid() == 0 {
-		t.Skip("root bypasses file permissions, so the unreadable source cannot be simulated")
-	}
-
 	srcDir := t.TempDir()
 	dstDir := t.TempDir()
 
 	unreadable := filepath.Join(srcDir, "locked.txt")
 	mustWrite(t, unreadable, "later")
-	if chmodErr := os.Chmod(unreadable, 0o000); chmodErr != nil {
-		t.Fatal(chmodErr)
-	}
-	t.Cleanup(func() {
-		_ = os.Chmod(unreadable, 0o644)
-	})
+	testenv.MakeUnreadable(t, unreadable)
 
 	dst := filepath.Join(dstDir, "a.txt")
 	mustWrite(t, dst, "precious old")
@@ -115,9 +105,7 @@ func TestReplaceFailureKeepsExistingDestination(t *testing.T) {
 // the .trashinfo is written before the move, and a metadata failure must
 // leave the source exactly where it was.
 func TestTrashFailureKeepsSourceAndWritesNoRecord(t *testing.T) {
-	if runtime.GOOS == "darwin" {
-		t.Skip("XDG trash metadata is Linux-specific")
-	}
+	skipUnlessXDGTrash(t)
 	t.Setenv("XDG_DATA_HOME", filepath.Join(t.TempDir(), "data"))
 
 	if os.Geteuid() == 0 {
@@ -174,9 +162,7 @@ func TestTrashFailureKeepsSourceAndWritesNoRecord(t *testing.T) {
 // TestTrashDoesNotOverwriteExistingRecord pins the exclusive record
 // creation: a pre-existing .trashinfo with a reserved name must survive.
 func TestTrashDoesNotOverwriteExistingRecord(t *testing.T) {
-	if runtime.GOOS == "darwin" {
-		t.Skip("XDG trash metadata is Linux-specific")
-	}
+	skipUnlessXDGTrash(t)
 	t.Setenv("XDG_DATA_HOME", filepath.Join(t.TempDir(), "data"))
 
 	trash := filepath.Join(os.Getenv("XDG_DATA_HOME"), "Trash")
@@ -470,7 +456,7 @@ func TestCopyMergeKeepsExistingDirectoryMode(t *testing.T) {
 	if statErr != nil {
 		t.Fatal(statErr)
 	}
-	if info.Mode().Perm() != 0o700 {
+	if runtime.GOOS != "windows" && info.Mode().Perm() != 0o700 {
 		t.Errorf("merged directory mode = %v, want 700", info.Mode().Perm())
 	}
 }

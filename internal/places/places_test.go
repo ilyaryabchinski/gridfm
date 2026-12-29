@@ -7,11 +7,12 @@ import (
 	"testing"
 
 	"gridfm/internal/places"
+	"gridfm/internal/testenv"
 )
 
 func TestListIncludesHomeAndExistingUserDirs(t *testing.T) {
 	home := t.TempDir()
-	t.Setenv("HOME", home)
+	testenv.SetHome(t, home)
 	// Keep every XDG lookup inside the temp dir so the host environment
 	// cannot leak a Trash directory into the assertions.
 	t.Setenv("XDG_CONFIG_HOME", filepath.Join(home, ".config"))
@@ -45,8 +46,11 @@ func TestListIncludesHomeAndExistingUserDirs(t *testing.T) {
 }
 
 func TestListIncludesTrashWhenItExists(t *testing.T) {
+	if runtime.GOOS == "windows" {
+		t.Skip("the Recycle Bin is not a browsable directory")
+	}
 	home := t.TempDir()
-	t.Setenv("HOME", home)
+	testenv.SetHome(t, home)
 	dataHome := filepath.Join(home, ".local", "share")
 	t.Setenv("XDG_CONFIG_HOME", filepath.Join(home, ".config"))
 	t.Setenv("XDG_DATA_HOME", dataHome)
@@ -72,6 +76,7 @@ func TestListIncludesTrashWhenItExists(t *testing.T) {
 
 func TestListWithoutHomeIsEmpty(t *testing.T) {
 	t.Setenv("HOME", "")
+	t.Setenv("USERPROFILE", "")
 
 	if list := places.List(); list != nil {
 		t.Errorf("places without a home = %+v, want empty", list)
@@ -81,6 +86,7 @@ func TestListWithoutHomeIsEmpty(t *testing.T) {
 func TestHome(t *testing.T) {
 	home := t.TempDir()
 	t.Setenv("HOME", home)
+	t.Setenv("USERPROFILE", home)
 
 	if got := places.Home(); got != home {
 		t.Errorf("Home() = %q, want %q", got, home)

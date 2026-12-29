@@ -226,8 +226,9 @@ func TestBackspaceAtLeftEdgeGoesToParent(t *testing.T) {
 func TestBackspaceAtRootIsNoOp(t *testing.T) {
 	t.Parallel()
 
-	m := gridOnly(t, resize(t, app.New("/", app.Options{}), 80, 24))
-	m = loaded(t, m, 1, "/", []browser.Entry{{Name: "x", Path: "/x"}}, nil)
+	root := filepath.VolumeName(t.TempDir()) + string(filepath.Separator)
+	m := gridOnly(t, resize(t, app.New(root, app.Options{}), 80, 24))
+	m = loaded(t, m, 1, root, []browser.Entry{{Name: "x", Path: root + "x"}}, nil)
 
 	m = pressBackspace(t, m)
 	if m.IsLoading() {
