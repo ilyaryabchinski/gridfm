@@ -8,6 +8,7 @@ import (
 	"testing"
 
 	"gridfm/internal/browser"
+	"gridfm/internal/testenv"
 )
 
 func mustMkdir(t *testing.T, path string) {
@@ -67,10 +68,7 @@ func TestReadDirReportsSymlinksAsNonDirectories(t *testing.T) {
 	target := filepath.Join(dir, "target")
 	mustMkdir(t, target)
 
-	err := os.Symlink(target, filepath.Join(dir, "link"))
-	if err != nil {
-		t.Fatal(err)
-	}
+	testenv.Symlink(t, target, filepath.Join(dir, "link"))
 
 	entries, err := browser.ReadDir(dir)
 	if err != nil {

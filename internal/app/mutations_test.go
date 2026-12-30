@@ -12,6 +12,7 @@ import (
 	"gridfm/internal/app"
 	"gridfm/internal/browser"
 	"gridfm/internal/operations"
+	"gridfm/internal/testenv"
 )
 
 // mustWrite writes a file, failing the test on error.
@@ -37,6 +38,15 @@ func waitFor(t *testing.T, cond func() bool) {
 	}
 
 	t.Fatal("condition not met within the deadline")
+}
+
+// settled drains operation events and reports whether every job finished.
+// Files change on disk before their job is done with them, and Windows
+// refuses to clean up a file that is still open.
+func settled(m *app.Model) bool {
+	m.DrainEvents()
+
+	return !m.Busy()
 }
 
 func TestSpaceTogglesSelection(t *testing.T) {
@@ -147,7 +157,9 @@ func TestStageAndPasteCopyAcrossDirectories(t *testing.T) {
 
 	m = press(t, m, "p") // paste
 	waitFor(t, func() bool {
-		m.DrainEvents()
+		if !settled(m) {
+			return false
+		}
 		// The destination appears as soon as the copy creates it, before
 		// any content lands; only the full content proves completion.
 		data, statErr := os.ReadFile(filepath.Join(dstDir, "a.txt"))
@@ -200,13 +212,17 @@ func TestStageAndPasteMoveClearsClipboard(t *testing.T) {
 	m = press(t, m, "p") // paste into sub
 
 	waitFor(t, func() bool {
-		m.DrainEvents()
+		if !settled(m) {
+			return false
+		}
 		_, err := os.Stat(src)
 
 		return os.IsNotExist(err)
 	})
 	waitFor(t, func() bool {
-		m.DrainEvents()
+		if !settled(m) {
+			return false
+		}
 		_, err := os.Stat(filepath.Join(sub, "gone.txt"))
 
 		return err == nil
@@ -230,7 +246,9 @@ func TestCreateFileAndDirectory(t *testing.T) {
 	m = press(t, m, "w")
 	_ = press(t, m, "enter")
 	waitFor(t, func() bool {
-		m.DrainEvents()
+		if !settled(m) {
+			return false
+		}
 		_, err := os.Stat(filepath.Join(root, "new"))
 
 		return err == nil
@@ -244,7 +262,9 @@ func TestCreateFileAndDirectory(t *testing.T) {
 	m = press(t, m, "b")
 	_ = press(t, m, "enter")
 	waitFor(t, func() bool {
-		m.DrainEvents()
+		if !settled(m) {
+			return false
+		}
 		info, err := os.Stat(filepath.Join(root, "sub"))
 
 		return err == nil && info.IsDir()
@@ -286,7 +306,9 @@ func TestRenameFlow(t *testing.T) {
 	_ = press(t, m, "enter")
 
 	waitFor(t, func() bool {
-		m.DrainEvents()
+		if !settled(m) {
+			return false
+		}
 		_, err := os.Stat(filepath.Join(root, "after.txt"))
 
 		return err == nil
@@ -325,6 +347,7 @@ func TestTrashRequiresConfirmationAndRuns(t *testing.T) {
 	root := t.TempDir()
 	victim := filepath.Join(root, "gone.txt")
 	mustWrite(t, victim, "x")
+	t.Cleanup(func() { testenv.PurgeRecycled(t, victim) })
 
 	m := gridOnly(t, resize(t, app.New(root, app.Options{}), 80, 24))
 	m = loaded(t, m, 1, root, []browser.Entry{{Name: "gone.txt", Path: victim}}, nil)
@@ -336,7 +359,9 @@ func TestTrashRequiresConfirmationAndRuns(t *testing.T) {
 
 	_ = press(t, m, "y")
 	waitFor(t, func() bool {
-		m.DrainEvents()
+		if !settled(m) {
+			return false
+		}
 		_, err := os.Stat(victim)
 
 		return os.IsNotExist(err)
@@ -384,7 +409,9 @@ func TestDeleteMultipleRequiresTypedYes(t *testing.T) {
 	}
 	_ = press(t, m, "enter")
 	waitFor(t, func() bool {
-		m.DrainEvents()
+		if !settled(m) {
+			return false
+		}
 		_, err1 := os.Stat(first)
 		_, err2 := os.Stat(second)
 

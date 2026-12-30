@@ -110,6 +110,10 @@ var ErrQueueFull = errors.New("operation queue is full")
 // ErrUnknownKind rejects an unrecognized operation kind.
 var ErrUnknownKind = errors.New("unknown operation kind")
 
+// ErrInvalidName rejects a new name the platform would reinterpret or
+// cannot store.
+var ErrInvalidName = errors.New("invalid name")
+
 // ErrSameFile rejects a copy whose source and destination are the same
 // file: writing onto it would destroy the content being copied.
 var ErrSameFile = errors.New("source and destination are the same file")

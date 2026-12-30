@@ -10,10 +10,17 @@ import (
 	"gridfm/internal/operations"
 )
 
-func TestTrashMovesFileAndWritesTrashInfo(t *testing.T) {
-	if runtime.GOOS == "darwin" {
-		t.Skip("XDG trash metadata is Linux-specific")
+// skipUnlessXDGTrash skips on platforms with a native trash.
+func skipUnlessXDGTrash(t *testing.T) {
+	t.Helper()
+
+	if runtime.GOOS == "darwin" || runtime.GOOS == "windows" {
+		t.Skip("XDG trash is Linux-specific")
 	}
+}
+
+func TestTrashMovesFileAndWritesTrashInfo(t *testing.T) {
+	skipUnlessXDGTrash(t)
 	t.Setenv("XDG_DATA_HOME", filepath.Join(t.TempDir(), "data"))
 
 	srcDir := t.TempDir()
@@ -68,9 +75,7 @@ func TestTrashMovesFileAndWritesTrashInfo(t *testing.T) {
 }
 
 func TestTrashDirectoryAndCollisionHandling(t *testing.T) {
-	if runtime.GOOS == "darwin" {
-		t.Skip("XDG trash layout is Linux-specific")
-	}
+	skipUnlessXDGTrash(t)
 	t.Setenv("XDG_DATA_HOME", filepath.Join(t.TempDir(), "data"))
 
 	srcDir := t.TempDir()

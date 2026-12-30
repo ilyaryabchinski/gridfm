@@ -65,11 +65,21 @@ func renderHistoryIndicators(canBack, canForward bool) string {
 // segment rather than "/ / tmp".
 func crumbSegments(path, home string) []string {
 	display := path
-	if home != "" && (path == home || strings.HasPrefix(path, home+string(filepath.Separator))) {
+	if home != "" && (path == home || strings.HasPrefix(filepath.ToSlash(path), filepath.ToSlash(home)+"/")) {
 		display = "~" + strings.TrimPrefix(path, home)
 	}
 
-	segments := strings.Split(display, string(filepath.Separator))
+	// A drive or network share leads as one crumb; its root adds nothing.
+	if volume := filepath.VolumeName(display); volume != "" {
+		rest := strings.Trim(filepath.ToSlash(display[len(volume):]), "/")
+		if rest == "" {
+			return []string{volume}
+		}
+
+		return append([]string{volume}, strings.Split(rest, "/")...)
+	}
+
+	segments := strings.Split(filepath.ToSlash(display), "/")
 	if len(segments) > 1 && segments[0] == "" {
 		segments = append([]string{"/" + segments[1]}, segments[2:]...)
 	}

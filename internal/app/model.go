@@ -3,7 +3,6 @@ package app
 import (
 	"os"
 	"strconv"
-	"strings"
 	"time"
 
 	"gridfm/internal/browser"
@@ -519,7 +518,7 @@ const recentsDepth = 8
 // the recents list, deduplicated, and reports the save command.
 func (m *Model) rememberRecent(path string) tea.Cmd {
 	updated := make([]places.Place, 0, recentsDepth)
-	updated = append(updated, places.Place{Label: recentLabel(path), Path: path})
+	updated = append(updated, places.Place{Label: places.LabelForPath(path), Path: path})
 	for _, p := range m.recents {
 		if p.Path == path || len(updated) >= recentsDepth {
 			continue
@@ -529,16 +528,6 @@ func (m *Model) rememberRecent(path string) tea.Cmd {
 	m.recents = updated
 
 	return saveLibraryCmd(places.RecentsName, placePaths(m.recents))
-}
-
-// recentLabel names a recent entry by its final path component.
-func recentLabel(path string) string {
-	trimmed := strings.TrimRight(path, "/")
-	if i := strings.LastIndex(trimmed, "/"); i >= 0 && i < len(trimmed)-1 {
-		return trimmed[i+1:]
-	}
-
-	return path
 }
 
 // placePaths extracts the paths for persistence.
@@ -563,8 +552,8 @@ func (m *Model) addBookmark() (tea.Model, tea.Cmd) {
 		}
 	}
 
-	m.bookmarks = append(m.bookmarks, places.Place{Label: recentLabel(path), Path: path})
-	m.note = "bookmarked " + recentLabel(path)
+	m.bookmarks = append(m.bookmarks, places.Place{Label: places.LabelForPath(path), Path: path})
+	m.note = "bookmarked " + places.LabelForPath(path)
 
 	return m, saveLibraryCmd(places.BookmarksName, placePaths(m.bookmarks))
 }

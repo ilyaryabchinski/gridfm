@@ -122,17 +122,19 @@ func placesFromLines(lines []string) []Place {
 		if err != nil || !info.IsDir() {
 			continue // vanished entries simply do not appear
 		}
-		out = append(out, Place{Label: labelForPath(line), Path: line})
+		out = append(out, Place{Label: LabelForPath(line), Path: line})
 	}
 
 	return out
 }
 
-func labelForPath(path string) string {
-	trimmed := strings.TrimRight(path, "/")
-	if i := strings.LastIndex(trimmed, "/"); i >= 0 {
-		return trimmed[i+1:]
+// LabelForPath names a location by its final path component. Filesystem
+// roots have none and keep their full path.
+func LabelForPath(path string) string {
+	base := filepath.Base(path)
+	if base == string(filepath.Separator) {
+		return path
 	}
 
-	return path
+	return base
 }

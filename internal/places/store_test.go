@@ -4,6 +4,8 @@ import (
 	"os"
 	"path/filepath"
 	"testing"
+
+	"gridfm/internal/testenv"
 )
 
 func TestSaveAndLoadLinesRoundTrip(t *testing.T) {
@@ -87,7 +89,7 @@ func TestPlacesFromLinesSkipsVanishedPaths(t *testing.T) {
 
 func TestConfigDirFallsBackToHome(t *testing.T) {
 	t.Setenv("XDG_CONFIG_HOME", "")
-	t.Setenv("HOME", "/home/tester")
+	testenv.SetHome(t, "/home/tester")
 
 	if got := ConfigDir(); got != filepath.Join("/home/tester", ".config", "gridfm") {
 		t.Errorf("ConfigDir = %q", got)

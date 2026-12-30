@@ -4,7 +4,6 @@ import (
 	"context"
 	"io"
 	"os"
-	"syscall"
 )
 
 // renameFn is the filesystem rename primitive, swappable for tests that
@@ -12,10 +11,6 @@ import (
 //
 //nolint:gochecknoglobals // test seam
 var renameFn = os.Rename
-
-// errCrossDevice is the errno a rename returns when the target lives on a
-// different filesystem than the source.
-var errCrossDevice = syscall.EXDEV // fixed platform errno
 
 // ioCopy copies while watching for cancellation: a cancelled context fails
 // the very next read instead of finishing a potentially huge file.

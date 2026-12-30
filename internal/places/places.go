@@ -58,7 +58,12 @@ func List() []Place {
 	return list
 }
 
+// homeTrash locates the browsable trash directory. The Windows Recycle Bin
+// is a shell view over renamed files, not a directory worth visiting.
 func homeTrash() (string, bool) {
+	if runtime.GOOS == "windows" {
+		return "", false
+	}
 	if runtime.GOOS == "darwin" {
 		home, err := os.UserHomeDir()
 		if err != nil || home == "" {
