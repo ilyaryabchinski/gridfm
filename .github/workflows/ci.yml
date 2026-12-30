@@ -8,6 +8,8 @@ on:
 jobs:
   check:
     strategy:
+      # One platform's failure must not hide the others' results.
+      fail-fast: false
       matrix:
         os: [ubuntu-latest, macos-15, macos-15-intel, windows-latest]
     runs-on: ${{ matrix.os }}

@@ -17,6 +17,7 @@ import (
 func FindRecycled(t *testing.T, path string) string {
 	t.Helper()
 
+	path = filepath.Join(longPath(t, filepath.Dir(path)), filepath.Base(path))
 	user, err := windows.GetCurrentProcessToken().GetTokenUser()
 	if err != nil {
 		t.Fatal(err)
@@ -41,6 +42,24 @@ func FindRecycled(t *testing.T, path string) string {
 	}
 
 	return ""
+}
+
+// longPath expands 8.3 names such as RUNNER~1, which temp directories may
+// contain but recycle records never do.
+func longPath(t *testing.T, dir string) string {
+	t.Helper()
+
+	name, err := windows.UTF16PtrFromString(dir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	buf := make([]uint16, windows.MAX_LONG_PATH)
+	n, err := windows.GetLongPathName(name, &buf[0], uint32(len(buf)))
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	return windows.UTF16ToString(buf[:n])
 }
 
 // PurgeRecycled removes a test fixture from the Recycle Bin again.
