@@ -38,7 +38,19 @@ jobs:
       - uses: actions/upload-artifact@v4
         with:
           name: release-linux
-          path: dist/*.tar.gz
+          path: |
+            dist/*.tar.gz
+            dist/*.zip
+  # The archives are cross-compiled on Linux; this gates them on the tests.
+  windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-go@v6
+        with:
+          go-version-file: go.mod
+      - name: Test
+        run: go test -race -timeout 10m ./...
   macos:
     strategy:
       matrix:
@@ -64,7 +76,7 @@ jobs:
           name: release-macos-${{ matrix.arch }}
           path: dist/*.tar.gz
   release:
-    needs: [linux, macos]
+    needs: [linux, macos, windows]
     runs-on: ubuntu-latest
     steps:
       - uses: actions/download-artifact@v4
@@ -73,11 +85,12 @@ jobs:
           path: dist
           merge-multiple: true
       - name: Checksums
-        run: cd dist && sha256sum *.tar.gz > checksums.txt
+        run: cd dist && sha256sum *.tar.gz *.zip > checksums.txt
       - name: Release
         uses: softprops/action-gh-release@v2
         with:
           files: |
             dist/*.tar.gz
+            dist/*.zip
             dist/checksums.txt
           generate_release_notes: true

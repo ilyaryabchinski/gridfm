@@ -66,13 +66,13 @@ func main() {
 			"foot build verified to speak kitty graphics; off disables them)")
 	sidebar := flag.Bool("sidebar", cfg.Sidebar, "show the sidebar at start")
 	inspector := flag.Bool("inspector", cfg.Inspector, "open the inspector panel at start")
-	hidden := flag.Bool("hidden", cfg.ShowHidden, "show dot-prefixed entries")
+	hidden := flag.Bool("hidden", cfg.ShowHidden, "show hidden entries")
 	sortBy := flag.String("sort", cfg.Sort, "initial sort: name, size, modified, or type")
 	order := flag.String("order", cfg.Order, "initial sort direction: asc or desc")
 	mouse := flag.Bool("mouse", cfg.Mouse, "enable mouse clicks and wheel scrolling "+
 		"(captures the pointer, disabling terminal text selection)")
 	completions := flag.String("completions", "",
-		"print a shell completion script: bash, zsh, or fish")
+		"print a shell completion script: bash, zsh, fish, or powershell")
 
 	flag.Parse()
 

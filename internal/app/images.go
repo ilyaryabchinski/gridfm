@@ -116,7 +116,8 @@ func (m *Model) entryAtGrid(l ui.Layout, r, c int) (browser.Entry, bool) {
 }
 
 // visibleImages lists the visible viewport entries that could ever have
-// a thumbnail: image-suffixed regular files.
+// a thumbnail: image-suffixed regular files. Files that exist only in the
+// cloud are left out, because reading them would download them.
 func (m *Model) visibleImages(l ui.Layout) []browser.Entry {
 	if m.overlaysOpen() || l.Zoom != ui.ZoomNormal {
 		return nil
@@ -126,7 +127,7 @@ func (m *Model) visibleImages(l ui.Layout) []browser.Entry {
 	for r := range l.RowsVisible {
 		for c := range l.Columns {
 			e, ok := m.entryAtGrid(l, r, c)
-			if !ok || ui.Classify(e) != ui.CategoryImage {
+			if !ok || e.CloudOnly || ui.Classify(e) != ui.CategoryImage {
 				continue
 			}
 			out = append(out, e)

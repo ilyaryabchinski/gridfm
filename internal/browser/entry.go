@@ -22,7 +22,14 @@ type Entry struct {
 	Mode    fs.FileMode
 	Size    int64
 	IsDir   bool
+	// Symlink covers every entry that leads elsewhere, including Windows
+	// directory junctions.
 	Symlink bool
+	// Hidden is the Windows hidden attribute; dot-prefixed names are
+	// recognized by name.
+	Hidden bool
+	// CloudOnly marks a file whose content would have to be downloaded.
+	CloudOnly bool
 }
 
 // Permissions renders the classic ten-character permission string, with the

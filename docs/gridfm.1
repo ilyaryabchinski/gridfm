@@ -36,7 +36,8 @@ Show the sidebar at start. On by default.
 Open the inspector panel at start. Off by default.
 .TP
 .B \-hidden
-Show dot-prefixed entries. Off by default.
+Show dot-prefixed entries and, on Windows, entries with the hidden
+attribute. Off by default.
 .TP
 .BI \-sort " mode"
 Initial sort:
@@ -54,7 +55,7 @@ pointer disables the terminal's text selection.
 .TP
 .BI \-completions " shell"
 Print a completion script for
-.BR bash ", " zsh ", or " fish
+.BR bash ", " zsh ", " fish ", or " powershell
 and exit.
 .SH KEYBINDINGS
 .SS Navigation
@@ -95,7 +96,7 @@ n / ctrl+d|new file / directory
 R|rename
 d / D|trash / delete (D types "yes")
 b / B|bookmark add / remove
-o|open (editor or xdg-open)
+o|open (editor or desktop opener)
 c|cancel running operation
 e|last operation result
 q|quit (confirms while jobs run)

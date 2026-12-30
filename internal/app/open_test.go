@@ -1,6 +1,7 @@
 package app_test
 
 import (
+	"runtime"
 	"strings"
 	"testing"
 
@@ -36,6 +37,9 @@ func TestEnterOnTextFileBuildsEditorCommand(t *testing.T) {
 }
 
 func TestEnterWithoutEditorShowsNote(t *testing.T) {
+	if runtime.GOOS == "windows" {
+		t.Skip("Windows always has Notepad")
+	}
 	t.Setenv("VISUAL", "")
 	t.Setenv("EDITOR", "")
 

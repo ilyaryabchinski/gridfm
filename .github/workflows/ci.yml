@@ -37,6 +37,14 @@ jobs:
       - name: Build
         if: runner.os != 'Windows'
         run: make build
+      - name: Release archives
+        if: runner.os == 'Linux'
+        run: |
+          make release VERSION=ci
+          cp dist/checksums.txt /tmp/first.txt
+          make release VERSION=ci
+          diff /tmp/first.txt dist/checksums.txt
+          unzip -l dist/gridfm-ci-windows-amd64.zip
       - name: Build (Windows)
         if: runner.os == 'Windows'
         run: go build -trimpath -o bin/gridfm.exe ./cmd/gridfm

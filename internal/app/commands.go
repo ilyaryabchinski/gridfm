@@ -4,7 +4,6 @@ import (
 	"context"
 	"fmt"
 	"os"
-	"os/exec"
 	"path/filepath"
 	"runtime"
 	"strings"
@@ -51,26 +50,12 @@ func openEntryCmd(requestID uint64, path string) tea.Cmd {
 	}
 }
 
-// desktopOpenCmd starts the platform opener off the update loop and waits for it, so
-// post-start failures surface as a typed message instead of vanishing. The
-// open ID tags the completion for stale-result rejection.
+// desktopOpenCmd runs the platform opener off the update loop, so failures
+// surface as a typed message instead of vanishing. The open ID tags the
+// completion for stale-result rejection.
 func desktopOpenCmd(openID uint64, path string) tea.Cmd {
 	return func() tea.Msg {
-		program := open.DesktopCommand()
-		//nolint:gosec // the platform opener is fixed; the path is an argument, never a shell string
-		cmd := exec.CommandContext(context.Background(), program, path)
-
-		err := cmd.Start()
-		if err != nil {
-			return OpenFinishedMsg{Path: path, RequestID: openID, Err: fmt.Errorf("start %s: %w", program, err)}
-		}
-
-		err = cmd.Wait()
-		if err != nil {
-			return OpenFinishedMsg{Path: path, RequestID: openID, Err: fmt.Errorf("%s: %w", program, err)}
-		}
-
-		return OpenFinishedMsg{Path: path, RequestID: openID}
+		return OpenFinishedMsg{Path: path, RequestID: openID, Err: open.Desktop(context.Background(), path)}
 	}
 }
 

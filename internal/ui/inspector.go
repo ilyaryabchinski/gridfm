@@ -64,10 +64,15 @@ func detail(info *preview.Info, width int) []string {
 	lines = append(lines, faint("kind    ")+fit(kind))
 	lines = append(lines, faint("size    ")+fit(FormatBytes(info.Size)+" ("+strconv.FormatInt(info.Size, 10)+" B)"))
 	lines = append(lines, faint("mode    ")+fit(info.Mode))
-	lines = append(lines, faint("owner   ")+fit(info.Owner+" : "+info.Group))
+	if info.Owner != "" || info.Group != "" { // Windows has no owner pair to show
+		lines = append(lines, faint("owner   ")+fit(info.Owner+" : "+info.Group))
+	}
 	lines = append(lines, faint("modified")+fit(" "+info.ModTime.Format(time.DateTime)))
 	if info.ReadOnly {
 		lines = append(lines, lipgloss.NewStyle().Foreground(CurrentTheme().Warning).Render(fit("read-only")))
+	}
+	if info.CloudOnly {
+		lines = append(lines, faint(fit("online only, not downloaded")))
 	}
 	if info.Symlink {
 		target := fit("-> " + info.LinkTarget)
