@@ -7,7 +7,8 @@ zoom between three densities — with image thumbnails where the terminal
 allows it and fast, safe operations everywhere else.
 
 Supported platforms: Linux on amd64 and arm64; macOS 15 on Apple Silicon and
-Intel. CI runs the test suite on both macOS architectures.
+Intel; Windows 11 on amd64. CI runs the test suite on all of them except
+Linux arm64. A Windows arm64 build is published but untested.
 
 ![](docs/screenshot.png)
 
@@ -39,7 +40,9 @@ Intel. CI runs the test suite on both macOS architectures.
   applied to all, recursive copies refuse to descend into themselves,
   symlinks are resolved before replacement, and cross-device moves fall
   back to copy-and-verify instead of failing.
-- **Real trash** — XDG trash on Linux and native Finder Trash on macOS.
+- **Real trash** — XDG trash on Linux, native Finder Trash on macOS, and
+  the Recycle Bin on Windows, which refuses rather than permanently
+  deletes anything it cannot hold.
 - **Bounded serial queue** — operations run one at a time with
   byte-level copy progress, cancellation between items and during copies,
   and partial completion
@@ -116,12 +119,35 @@ the Xcode Command Line Tools for the native Trash and metadata integration.
 
 On macOS, opening an `.app` bundle launches it with the system opener.
 
+### Windows
+
+Download `gridfm-vVERSION-windows-amd64.zip`, extract it, and put `gridfm.exe`
+in a directory on your `PATH`. Windows Terminal is recommended. The binary is
+not code-signed, so SmartScreen may warn on first launch; compare the archive
+with `checksums.txt`:
+
+```
+(Get-FileHash gridfm-vVERSION-windows-amd64.zip).Hash
+```
+
+From source, `go build -o gridfm.exe ./cmd/gridfm` needs only Go.
+
+- Text files and scripts open in `$VISUAL` or `$EDITOR`, else Notepad.
+  Everything else opens in its associated application.
+- Drives are listed under *mounts* in the sidebar.
+- Entries with the hidden attribute hide along with dotfiles.
+- Online-only OneDrive files get no preview or thumbnail, so browsing never
+  downloads them.
+- Copying junctions is not supported and reports an error.
+- Configuration lives in `%USERPROFILE%\.config\gridfm`.
+
 ### Shell completions
 
 ```
 gridfm --completions bash | sudo tee /etc/bash_completion.d/gridfm >/dev/null
 gridfm --completions zsh > "${fpath[1]}/_gridfm"   # zsh
 gridfm --completions fish > ~/.config/fish/completions/gridfm.fish
+gridfm --completions powershell >> $PROFILE         # PowerShell
 ```
 
 ### Man page
@@ -146,7 +172,7 @@ gridfm --hidden --sort size --order desc
 missing file is a clean first run; an invalid value or a misspelled key
 is an error naming the key — typos are never silently ignored.
 Command-line flags win.
-The same XDG configuration path is used on macOS.
+The same XDG configuration path is used on macOS and Windows.
 
 ```toml
 icons = "unicode"        # labels | unicode | nerdfont
@@ -207,6 +233,8 @@ remaps.
 - **foot, alacritty, and others** — the complete icon browser;
   thumbnails require a terminal that speaks the kitty graphics protocol
   (force with `--images on` if yours does).
+- **Windows Terminal** — the complete icon browser; it does not speak the
+  kitty graphics protocol, so there are no thumbnails.
 - **multiplexers (tmux, zellij)** — thumbnails auto-disable; everything
   else works.
 

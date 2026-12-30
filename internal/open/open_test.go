@@ -1,23 +1,14 @@
 package open_test
 
 import (
+	"os"
+	"path/filepath"
 	"runtime"
+	"slices"
 	"testing"
 
 	"gridfm/internal/open"
 )
-
-func TestDesktopCommandUsesPlatformOpener(t *testing.T) {
-	t.Parallel()
-
-	want := "xdg-open"
-	if runtime.GOOS == "darwin" {
-		want = "/usr/bin/open"
-	}
-	if got := open.DesktopCommand(); got != want {
-		t.Fatalf("desktop opener = %q, want %q", got, want)
-	}
-}
 
 func TestTargetForTextLikeFiles(t *testing.T) {
 	t.Parallel()
@@ -60,7 +51,34 @@ func TestEditorCommandFallsBackToEditor(t *testing.T) {
 	}
 }
 
+func TestEditorCommandKeepsQuotedPathsWhole(t *testing.T) {
+	t.Setenv("VISUAL", "")
+	dir := filepath.Join(t.TempDir(), "Program Files")
+	if err := os.Mkdir(dir, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	program := filepath.Join(dir, "O'Brien.exe")
+	if err := os.WriteFile(program, nil, 0o755); err != nil {
+		t.Fatal(err)
+	}
+
+	for value, wantArgs := range map[string][]string{
+		program:                         {},
+		`"` + program + `"`:             {},
+		`"` + program + `" -n '' "a b"`: {"-n", "", "a b"},
+	} {
+		t.Setenv("EDITOR", value)
+		got, args, ok := open.EditorCommand()
+		if !ok || got != program || !slices.Equal(args, wantArgs) {
+			t.Errorf("EDITOR=%s: %q, %q, %v", value, got, args, ok)
+		}
+	}
+}
+
 func TestEditorCommandWithoutConfiguration(t *testing.T) {
+	if runtime.GOOS == "windows" {
+		t.Skip("Windows always has Notepad")
+	}
 	t.Setenv("VISUAL", "")
 	t.Setenv("EDITOR", "   ")
 

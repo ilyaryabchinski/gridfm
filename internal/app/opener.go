@@ -2,7 +2,6 @@ package app
 
 import (
 	"context"
-	"os/exec"
 	"path/filepath"
 
 	"gridfm/internal/open"
@@ -35,8 +34,12 @@ func (m *Model) openFile(path string) tea.Cmd {
 
 		// ExecProcess suspends the program, runs the editor on the real
 		// terminal, and restores the TUI afterwards.
-		//nolint:gosec // program and arguments come from trusted env config; no shell involved
-		editor := exec.CommandContext(context.Background(), program, append(args, path)...)
+		editor, err := open.EditorProcess(context.Background(), program, args, path)
+		if err != nil {
+			m.note = "open failed: " + err.Error()
+
+			return nil
+		}
 		m.note = ""
 
 		return tea.ExecProcess(editor, func(err error) tea.Msg {

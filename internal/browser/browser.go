@@ -5,6 +5,8 @@ import (
 	"io/fs"
 	"os"
 	"path/filepath"
+
+	"gridfm/internal/fileattr"
 )
 
 // Browser couples a directory location with its entries, the derived
@@ -331,6 +333,9 @@ func ReadDir(path string) ([]Entry, error) {
 				entry.Size = info.Size()
 				entry.ModTime = info.ModTime()
 				entry.Mode = info.Mode()
+				entry.Hidden = fileattr.Hidden(info)
+				entry.CloudOnly = fileattr.CloudOnly(info)
+				entry.Symlink = fileattr.Junction(info)
 			}
 		}
 

@@ -2,6 +2,7 @@ package app
 
 import (
 	"fmt"
+	"path/filepath"
 	"slices"
 	"strconv"
 	"strings"
@@ -114,8 +115,37 @@ func (m *Model) sidebarItems() []ui.SidebarItem {
 	items = append(items, section(m.bookmarks, "bookmarks")...)
 	items = append(items, section(m.mounts, "mounts")...)
 	items = append(items, section(m.recents, "recents")...)
+	disambiguate(items)
 
 	return items
+}
+
+// disambiguate prefixes bookmarks and recents that share a name with a
+// different location: by drive when that tells them apart, otherwise by
+// parent directory.
+func disambiguate(items []ui.SidebarItem) {
+	paths := map[string][]string{}
+	for _, item := range items {
+		if !slices.Contains(paths[item.Label], item.Path) {
+			paths[item.Label] = append(paths[item.Label], item.Path)
+		}
+	}
+	for i, item := range items {
+		same := paths[item.Label]
+		if len(same) < 2 || item.Section != "bookmarks" && item.Section != "recents" {
+			continue
+		}
+		volume := filepath.VolumeName(item.Path)
+		sharesVolume := slices.ContainsFunc(same, func(other string) bool {
+			return other != item.Path && filepath.VolumeName(other) == volume
+		})
+		if volume != "" && !sharesVolume {
+			items[i].Label = volume + " " + item.Label
+		} else {
+			parent := places.LabelForPath(filepath.Dir(item.Path))
+			items[i].Label = strings.TrimRight(parent, `/\`) + "/" + item.Label
+		}
+	}
 }
 
 // withOverlay replaces the interface body with the active blocking

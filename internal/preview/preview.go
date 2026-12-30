@@ -15,6 +15,8 @@ import (
 	"path/filepath"
 	"strings"
 	"time"
+
+	"gridfm/internal/fileattr"
 )
 
 // Preview bounds: a window of lines from the head of small text files.
@@ -36,6 +38,9 @@ type Info struct {
 	Group    string
 	ModTime  time.Time
 	ReadOnly bool
+	// CloudOnly reports a file whose content is not on this computer. It
+	// gets no preview, because reading it would download it.
+	CloudOnly bool
 
 	// LinkTarget is a symlink's stored target, empty for other kinds.
 	LinkTarget string
@@ -59,16 +64,17 @@ func Inspect(path string) (*Info, error) {
 	}
 
 	out := &Info{
-		Path:     path,
-		Name:     filepath.Base(path),
-		IsDir:    info.IsDir(),
-		Size:     info.Size(),
-		Mode:     info.Mode().String(),
-		ModTime:  info.ModTime(),
-		ReadOnly: info.Mode().Perm()&0o222 == 0,
+		Path:      path,
+		Name:      filepath.Base(path),
+		IsDir:     info.IsDir(),
+		Size:      info.Size(),
+		Mode:      info.Mode().String(),
+		ModTime:   info.ModTime(),
+		ReadOnly:  info.Mode().Perm()&0o222 == 0,
+		CloudOnly: fileattr.CloudOnly(info),
 	}
 
-	if info.Mode()&fs.ModeSymlink != 0 {
+	if info.Mode()&fs.ModeSymlink != 0 || fileattr.Junction(info) {
 		out.Symlink = true
 		out.LinkTarget, err = os.Readlink(path)
 		if err != nil {
@@ -84,7 +90,7 @@ func Inspect(path string) (*Info, error) {
 	}
 
 	out.Owner, out.Group = ownerGroup(path, info)
-	if !out.IsDir {
+	if !out.IsDir && !out.CloudOnly {
 		out.Preview, out.PreviewTruncated, err = readPreview(path)
 		if err != nil {
 			// An unreadable file is still inspectable; it just has no
@@ -138,6 +144,8 @@ func readPreview(path string) ([]string, bool, error) {
 		truncated = true
 	}
 	for i, line := range lines {
+		line = strings.TrimSuffix(line, "\r")
+		lines[i] = line
 		if len(line) > maxPreviewColumns {
 			lines[i] = line[:maxPreviewColumns-1] + "…"
 			truncated = true

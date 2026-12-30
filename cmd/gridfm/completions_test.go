@@ -8,7 +8,7 @@ import (
 func TestCompletionForAllShells(t *testing.T) {
 	t.Parallel()
 
-	for _, shell := range []string{"bash", "zsh", "fish"} {
+	for _, shell := range []string{"bash", "zsh", "fish", "powershell"} {
 		script, err := completionFor(shell)
 		if err != nil {
 			t.Errorf("%s: %v", shell, err)
@@ -32,7 +32,7 @@ func TestCompletionForAllShells(t *testing.T) {
 func TestCompletionForRejectsUnknownShell(t *testing.T) {
 	t.Parallel()
 
-	if _, err := completionFor("powershell"); err == nil {
+	if _, err := completionFor("tcsh"); err == nil {
 		t.Fatal("an unknown shell must be rejected")
 	}
 }

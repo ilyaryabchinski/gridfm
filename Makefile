@@ -1,4 +1,4 @@
-.PHONY: build lint lint-fix fmt vet test bench check clean install release release-macos distclean
+.PHONY: build lint lint-fix fmt vet test bench check clean install release release-windows release-macos distclean
 
 VERSION ?= $(shell git describe --tags --always --dirty 2>/dev/null || echo dev)
 ARCH ?= $(shell go env GOARCH)
@@ -51,8 +51,23 @@ release:
 		cp README.md docs/gridfm.1 dist/gridfm-$(VERSION)-linux-$$arch/; \
 		tar $(TAR_FLAGS) -czf dist/gridfm-$(VERSION)-linux-$$arch.tar.gz -C dist gridfm-$(VERSION)-linux-$$arch; \
 	done
-	cd dist && sha256sum *.tar.gz > checksums.txt
+	$(MAKE) release-windows
+	cd dist && sha256sum *.tar.gz *.zip > checksums.txt
 	@echo "release artifacts in dist/"
+
+# release-windows cross-compiles the Windows archives. Fixed timestamps, a
+# fixed file order, and no extra fields keep the zip reproducible.
+release-windows:
+	@mkdir -p dist
+	set -e; for arch in amd64 arm64; do \
+		dir=gridfm-$(VERSION)-windows-$$arch; \
+		mkdir -p dist/$$dir; \
+		CGO_ENABLED=0 GOOS=windows GOARCH=$$arch \
+			go build $(BUILD_FLAGS) -o dist/$$dir/gridfm.exe ./cmd/gridfm; \
+		cp README.md dist/$$dir/; \
+		TZ=UTC touch -d '1980-01-01 00:00:00' dist/$$dir/gridfm.exe dist/$$dir/README.md; \
+		(cd dist && TZ=UTC zip -X -q $$dir.zip $$dir/README.md $$dir/gridfm.exe); \
+	done
 
 release-macos:
 	rm -rf dist
